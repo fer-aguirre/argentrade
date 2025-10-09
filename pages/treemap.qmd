@@ -1,0 +1,113 @@
+---
+title: "¿Cuáles fueron los principales productos exportados por año?"
+format: 
+  html:
+    page-layout: full
+    editor: visual
+---
+
+```{ojs}
+//| echo: false
+//| output: false
+
+// Libraries
+
+import {Treemap} from "@categorise/treemap"
+import {Swatches} from "@d3/color-legend"
+import {schemeCategory10, main} from "@categorise/data-vis-style-guide"
+
+// Functions
+function formatTick(d) {
+  if (d >= 1e9) {
+    return (d / 1e9).toFixed(1) + ' B'; // Billions
+  } else if (d >= 1e6) {
+    return (d / 1e6).toFixed(1) + ' M'; // Millions
+  } else if (d >= 1e3) {
+    return (d / 1e3).toFixed(1) + ' K'; // Thousands
+  } else {
+    return d; // Less than a thousand
+  }
+}
+```
+
+```{ojs}
+//| echo: false
+//| output: false
+
+exportsURL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQdWB-2PxwvwGuN6DVtOc_172L_i9c2_adkGS0MhUUZXFTAobsL9ELRy4RDmZ6mSvRL8vgL9znSSYbN/pub?gid=723673453&single=true&output=csv"
+
+fetch(exportsURL)
+  .then(response => {
+    if (!response.ok) throw new Error(response.status);
+    return response.text();
+  });
+
+exportsRawData = d3.csv(exportsURL)
+
+exportsData = exportsRawData.map(item => {
+  return {
+    ...item,
+    year: parseInt(item.year),
+    hs_code: parseInt(item.hs_code),
+    primaryValue: parseFloat(item.primaryValue),
+  };
+})
+
+filteredExports = exportsData
+  .filter(d => d.year === yearSelection)
+  .sort((a, b) => b.primaryValue - a.primaryValue)
+
+topExports = filteredExports.slice(0, maxProducts)
+
+groupedRest = Array.from(
+  d3.rollup(
+    filteredExports.slice(maxProducts),
+    v => d3.sum(v, d => d.primaryValue),
+    d => d.year
+  ),
+  ([year, total]) => ({
+    year,
+    primaryValue: total,
+    descripcion: "Resto de productos",
+    sector: "Otro"
+  })
+)
+
+processedExports = [
+  ...topExports,
+  ...groupedRest
+]
+```
+
+#### Selecciona un año:
+
+```{ojs}
+//| echo: false
+
+viewof yearSelection = Inputs.select([...new Set(exportsData.map(item => item.year))].sort(), {format: d => d.toString(), value: 2024})
+```
+
+#### Selecciona un rango máximo de productos:
+
+```{ojs}
+//| echo: false
+
+viewof maxProducts = Inputs.range([20, filteredExports.length], {step: 1, value: 20})
+
+key = Swatches(treemap_chart.scales.color)
+
+treemap_chart = Treemap(processedExports, {
+  labelFillLight: "000",
+  path: (d) => d?.sector,
+  value: (d) => d?.primaryValue, 
+  group: (d) => d?.sector,
+  label: (d, n) =>
+    [
+      d.descripcion,
+      formatTick(n.value)
+    ].join("\n"),
+  title: (d, n) => `${d.sector}\n${d.descripcion}\n${formatTick(n.value)}`, // text to show on hover
+  width: 1200,
+  height: 1200
+})
+```

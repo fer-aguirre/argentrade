@@ -1,0 +1,56 @@
+---
+title: "Busca un producto de tu interés"
+format: 
+  html:
+    page-layout: full
+    editor: visual
+---
+
+```{ojs}
+//| echo: false
+//| output: false
+
+hsCodesURL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQdWB-2PxwvwGuN6DVtOc_172L_i9c2_adkGS0MhUUZXFTAobsL9ELRy4RDmZ6mSvRL8vgL9znSSYbN/pub?gid=1107675439&single=true&output=csv"
+
+fetch(hsCodesURL)
+  .then(response => {
+    if (!response.ok) throw new Error(response.status);
+    return response.text();
+  });
+
+hsCodes = d3.csv(hsCodesURL)
+```
+
+#### Busca un producto:
+
+```{ojs}
+//| echo: false
+
+viewof productDescription = Inputs.text({
+  placeholder: "Nombre del producto",
+  datalist: hsCodes.map(d => d.descripcion)
+})
+```
+
+```{ojs}
+//| echo: false
+//| output: false
+
+product = hsCodes.filter(d => d.descripcion === productDescription).map(d => d.hs_code)[0]
+
+import {convertParquetToArray} from "@fer-aguirre/parquet-data-loader"
+
+parquet = FileAttachment("../assets/comtrade_argentina_exports_2014-2024.parquet")
+
+allExports = convertParquetToArray(parquet)
+
+data = allExports.filter(d => d.partnerDesc === "Guatemala")
+```
+
+```{ojs}
+//| echo: false
+
+
+
+Inputs.table(transpose(data))
+```

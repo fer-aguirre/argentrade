@@ -22,10 +22,12 @@ website:
     style: "docked"
     background: "success"
     contents:
-    - href: index.qmd
-      text: Intercambio comercial
-    - text: "Metodología"
-      url: ./pages/metodologia.qmd
+    - href: ./pages/treemap.qmd
+      text: Exportaciones
+    - href: ./pages/search.qmd
+      text: Busca un producto
+    - href: ./pages/metodologia.qmd
+      text: Metodología
   page-footer: 
     border: false
     background: dark
