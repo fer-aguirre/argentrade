@@ -4,26 +4,167 @@ format:
   html:
     page-layout: full
     editor: visual
-    include-in-header:
-      - text: |
-          <style>
-          .panel-tabset > .nav-tabs,
-          .panel-tabset > .tab-content {
-            border: none;
-          }
-          </style>
 ---
 
-::: {.panel-tabset .nav-pills}
-## Tab 1
+```{ojs}
+//| echo: false
+//| output: false
 
-Content Tab 1
+// Libraries
 
-## Tab 2
+import {Treemap} from "@categorise/treemap"
+import {Swatches} from "@d3/color-legend"
+import {schemeCategory10, main} from "@categorise/data-vis-style-guide"
 
-Content Tab 2
+// Functions
+function formatTick(d) {
+  if (d >= 1e9) {
+    return (d / 1e9).toFixed(1) + ' B'; // Billions
+  } else if (d >= 1e6) {
+    return (d / 1e6).toFixed(1) + ' M'; // Millions
+  } else if (d >= 1e3) {
+    return (d / 1e3).toFixed(1) + ' K'; // Thousands
+  } else {
+    return d; // Less than a thousand
+  }
+}
+```
 
-## Tab 3
+```{ojs}
+//| echo: false
+//| output: false
 
-Content Tab 3
-:::
+exportsURL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQdWB-2PxwvwGuN6DVtOc_172L_i9c2_adkGS0MhUUZXFTAobsL9ELRy4RDmZ6mSvRL8vgL9znSSYbN/pub?gid=723673453&single=true&output=csv"
+
+fetch(exportsURL)
+  .then(response => {
+    if (!response.ok) throw new Error(response.status);
+    return response.text();
+  });
+
+exportsRawData = d3.csv(exportsURL)
+
+exportsData = exportsRawData.map(item => {
+  return {
+    ...item,
+    year: parseInt(item.year),
+    hs_code: parseInt(item.hs_code),
+    primaryValue: parseFloat(item.primaryValue),
+  };
+})
+
+filteredExports = exportsData.filter(d => d.year === yearSelection)
+```
+
+#### Selecciona un año:
+
+```{ojs}
+//| echo: false
+
+viewof yearSelection = Inputs.select([...new Set(exportsData.map(item => item.year))].sort(), {format: d => d.toString(), value: 2024})
+
+key = Swatches(treemap_chart.scales.color)
+
+treemap_chart = Treemap(filteredExports, {
+  labelFillLight: "000",
+  path: (d) => d?.sector,
+  value: (d) => d?.primaryValue, 
+  group: (d) => d?.sector,
+  label: (d, n) =>
+    [
+      d.descripcion,
+      formatTick(n.value)
+    ].join("\n"),
+  title: (d, n) => `${d.sector}\n${d.descripcion}\n${formatTick(n.value)}`, // text to show on hover
+  width: 1200,
+  height: 1200
+})
+```
+
+```{ojs}
+//| echo: false
+//| output: false
+
+hsCodesURL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQdWB-2PxwvwGuN6DVtOc_172L_i9c2_adkGS0MhUUZXFTAobsL9ELRy4RDmZ6mSvRL8vgL9znSSYbN/pub?gid=1107675439&single=true&output=csv"
+
+fetch(hsCodesURL)
+  .then(response => {
+    if (!response.ok) throw new Error(response.status);
+    return response.text();
+  });
+
+hsCodes = d3.csv(hsCodesURL)
+```
+
+#### Busca un producto:
+
+```{ojs}
+//| echo: false
+
+viewof productDescription = Inputs.text({
+  placeholder: "Nombre del producto",
+  datalist: hsCodes.map(d => d.descripcion)
+})
+```
+
+
+```{ojs}
+//| echo: false
+//| output: false
+
+product = hsCodes.filter(d => d.descripcion === productDescription).map(d => d.hs_code)[0]
+```
+
+```{python}
+#| echo: false
+#| output: false
+
+import pandas as pd
+import comtradeapicall
+
+# Generate years from 2014 to 2024 as strings
+years = [str(year) for year in range(2014, 2025)]
+
+# Create an empty list to store individual DataFrames
+all_data = []
+
+# Loop through each year and HS code combination with error handling
+for year in years:
+  # Make API call for this combination
+  df = comtradeapicall.previewFinalData(
+      typeCode="C",
+      freqCode="A",
+      clCode="HS",
+      period=year,
+      reporterCode="32",
+      cmdCode="01",
+      flowCode="X",
+      partnerCode=None,
+      partner2Code=None,
+      customsCode=None,
+      motCode=None,
+      format_output="JSON",
+      aggregateBy=None,
+      breakdownMode="classic",
+      countOnly=None,
+      includeDesc=True,
+  )
+
+  # Add identifying columns
+  df["year"] = year
+  df["hs_code"] = "01"
+
+  # Append to our collection
+  all_data.append(df)
+
+# Combine all data frames outside the loop
+exports_df = pd.concat(all_data, ignore_index=True) if all_data else pd.DataFrame()
+
+ojs_define(data = exports_df)
+```
+
+```{ojs}
+//| echo: false
+
+Inputs.table(transpose(data))
+```

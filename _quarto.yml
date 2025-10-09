@@ -14,18 +14,27 @@ format:
 website:
   navbar:
     search: true
+    logo: "./assets/logo.png"
     title: >
       ArgenTrade
     background: "primary"
+  sidebar:
+    style: "docked"
+    background: "success"
+    contents:
+    - href: index.qmd
+      text: Intercambio comercial
+    - text: "Metodología"
+      url: ./pages/metodologia.qmd
   page-footer: 
     border: false
     background: dark
     foreground: "#ffffff"
     left: >
-      Created by Fernanda Aguirre Ruiz
+      Creado por Fernanda Aguirre Ruíz
     center:
       - icon: github
-        href: https://github.com/fer-aguirre
+        href: https://github.com/fer-aguirre/argentrade
       - icon: envelope
         href: mailto:feraguirre@riseup.net
     right: >

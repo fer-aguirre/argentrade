@@ -1,8 +1,8 @@
 /*-- scss:defaults --*/
-$navbar-bg: #300078;
+$navbar-bg: #003dc1;
 $navbar-fg: #ffffff;
 $sidebar-bg: #262626;
-$sidebar-fg: #ff7300;
+$sidebar-fg: #ffe100;
 $sidebar-hl: #ffffff;
 $footer-bg: #000000;
 $footer-fg: #ffffff;
@@ -11,4 +11,9 @@ h1, .h1, h2, .h2, h3, .h3 {
 }
 .panel-tabset {
     margin-top: 50px;
+}
+.navbar-brand img {
+  height: 40px !important; /* Increase as needed */
+  max-height: unset !important;
+  width: auto;
 }
