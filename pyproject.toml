@@ -18,6 +18,8 @@ dependencies = [
     "openpyxl",
     "pytz>=2025.2",
     "comtradeapicall>=1.2.1",
+    "pyarrow>=21.0.0",
+    "tqdm>=4.67.1",
 ]
 
 [build-system]
